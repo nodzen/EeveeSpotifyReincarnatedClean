@@ -27,12 +27,12 @@
    Править по `version-update-locations.txt`; Tests/run.sh (drift guard) требует синхронности
    `control` + README badge + default tag в `.github/workflows/builddeb.yml`.
 
-3. **Spotify 9.2+: remote-config путь истончается.**
-   На 9.2 конфигурация едет через `remote-config-resolver/v3/configuration`, а
-   `rewriteRemoteConfigurationData` (Sources/.../DynamicPremium+ModifyingFunctions.swift) пока
-   форсит только crossfade-флаги. Бандл-снапшот (и DJ-флаги, и часть premium-UI) туда НЕ доезжает.
-   Фикс: применять снапшот/propertyReplacements и в этом ответе. Кандидат на PR апстриму —
-   у них тот же пробел.
+3. **Spotify 9.2+: remote-config путь.**
+   На 9.2 конфигурация едет через `remote-config-resolver/v3/configuration`;
+   `rewriteRemoteConfigurationData` теперь применяет тот же список замен и тот же
+   бандл-снапшот (при «Overwrite configuration»), что bootstrap/customize.
+   Осталось проверить на устройстве по логу `[RemoteConfig] Rewrote`: если клиент
+   применяет только bootstrap/customize, фичам на free нужен другой канал.
 
 4. **Musixmatch: апстрим выпилил целиком** (e3dc64d, ~35 файлов).
    Проверить, жив ли источник вообще (токен-флоу мог умереть). Если мёртв — порт удаления,

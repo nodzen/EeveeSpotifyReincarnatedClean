@@ -429,38 +429,49 @@ private func modifyAssignedValues(_ values: inout [AssignedValue]) {
 }
 
 /// Rewrites 9.2's remote configuration (remote-config-resolver/v3/configuration),
-/// a serialized `ResolveResponse`. On 9.2 it replaces the bootstrap and customize
-/// responses modifyRemoteConfiguration rewrites, so none of propertyReplacements
-/// reach it; only the replacements that must work without a full overwrite are
-/// applied here (crossfade, the Premium gates in PremiumFeatureReveals and the
-/// ad surfaces in UpsellFeatureBlockers).
-/// Returns nil when the bytes are not that proto or nothing changed, so the
-/// caller leaves the response untouched.
+/// a serialized `ResolveResponse`. On 9.2 this is where the client reads its
+/// feature assignments, so it gets the same treatment as bootstrap/customize:
+/// the bundled Premium snapshot when the user asked for an overwrite, then the
+/// targeted replacement list. Returns nil when the bytes are not that proto or
+/// nothing changed, so the caller leaves the response untouched.
 func rewriteRemoteConfigurationData(_ data: Data) -> Data? {
     guard var response = try? ResolveResponse(serializedBytes: data),
           !response.configuration.assignedValues.isEmpty else { return nil }
 
-    let replacements = EeveeCrossfade.replacements
-        + PremiumFeatureReveals.replacements
-        + UpsellFeatureBlockers.replacements
-    func summary() -> String {
-        replacements.compactMap { replacement in
-            guard let scope = replacement.scope, let name = replacement.name else { return nil }
-            let value = response.configuration.assignedValues.first {
-                $0.propertyID.scope == scope && $0.propertyID.name == name
+    let before = response.configuration.assignedValues
+    var configuration = response.configuration
+
+    if ServerSidedFeaturePolicy.shouldOverwriteResolvedConfiguration(
+        requested: UserDefaults.overwriteConfiguration
+    ) {
+        let liveUIAssignments = configuration.assignedValues.filter {
+            ServerSidedFeaturePolicy.shouldPreserveLiveConfigurationAssignment(
+                scope: $0.propertyID.scope,
+                name: $0.propertyID.name
+            )
+        }
+        do {
+            configuration = try BundleHelper.shared.resolveConfiguration()
+            configuration.assignedValues.removeAll {
+                ServerSidedFeaturePolicy.shouldPreserveLiveConfigurationAssignment(
+                    scope: $0.propertyID.scope,
+                    name: $0.propertyID.name
+                )
             }
-            return "\(scope).\(name)=\(value.map { "\($0.boolValue.value)" } ?? "absent")"
-        }.joined(separator: " ")
+            configuration.assignedValues.append(contentsOf: liveUIAssignments)
+        } catch {
+            writeDebugLog("[RemoteConfig] bundled configuration unavailable; keeping live response: \(error)")
+        }
     }
 
-    let before = response.configuration.assignedValues
-    let beforeSummary = summary()
-    applyPropertyReplacements(replacements, to: &response.configuration.assignedValues)
-    guard response.configuration.assignedValues != before else {
-        writeDebugLog("[RemoteConfig] Nothing to change: \(beforeSummary)")
+    modifyAssignedValues(&configuration.assignedValues)
+    guard configuration.assignedValues != before else {
+        writeDebugLog("[RemoteConfig] Nothing to change; \(before.count) values")
         return nil
     }
-    writeDebugLog("[RemoteConfig] Rewrote \(before.count) values; before[\(beforeSummary)] after[\(summary())]")
+
+    response.configuration = configuration
+    writeDebugLog("[RemoteConfig] Rewrote \(before.count) -> \(configuration.assignedValues.count) values")
     return try? response.serializedData()
 }
 
