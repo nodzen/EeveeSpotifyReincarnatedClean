@@ -68,8 +68,8 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
 
         // Pristine bodies for Premium-snapshot capture; runs before any
         // rewriting, so it also fires while patching is active.
-        if RemoteConfigResponseProbe.shouldProbe(url) {
-            RemoteConfigResponseProbe.flush(task, url: url)
+        if PremiumConfigurationDumper.shouldProbe(url) {
+            PremiumConfigurationDumper.flush(task, url: url)
         }
 
         if SpotifyResponseBlockPolicy.shouldBlock(url) {
@@ -251,8 +251,8 @@ class HttpClientURLSessionHook: ClassHook<NSObject>, SpotifySessionDelegate {
         if CasitaResponseProbe.shouldProbe(url) {
             CasitaResponseProbe.append(data, for: task)
         }
-        if RemoteConfigResponseProbe.shouldProbe(url) {
-            RemoteConfigResponseProbe.append(data, for: task)
+        if PremiumConfigurationDumper.shouldProbe(url) {
+            PremiumConfigurationDumper.append(data, for: task)
         }
         if SpotifyResponsePatcher.shouldModify(url) {
             URLSessionHelper.shared.setOrAppend(data, for: task)

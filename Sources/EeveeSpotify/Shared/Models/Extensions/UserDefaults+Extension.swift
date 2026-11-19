@@ -19,6 +19,7 @@ extension UserDefaults {
     private static let cleanShareLinksKey = "cleanShareLinks"
     private static let blockSpotifyAnalyticsKey = "blockSpotifyAnalytics"
     private static let debugLoggingEnabledKey = "debugLoggingEnabled"
+    private static let premiumConfigurationDumpArmedKey = "premiumConfigurationDumpArmed"
     private static let blockRatingPromptsKey = "blockRatingPrompts"
     private static let localPlaylistDownloadEnabledKey = "localPlaylistDownloadEnabled"
     private static let spicyShareSpotifyTokenKey = "spicyShareSpotifyToken"
@@ -202,6 +203,17 @@ extension UserDefaults {
         }
     }
 
+    /// When true, the next configuration fetches are copied to Documents for
+    /// the Premium snapshot dumper. Off by default: dumps are account-specific.
+    static var premiumConfigurationDumpArmed: Bool {
+        get {
+            container.object(forKey: premiumConfigurationDumpArmedKey) as? Bool ?? false
+        }
+        set {
+            container.set(newValue, forKey: premiumConfigurationDumpArmedKey)
+        }
+    }
+
     /// Removes every preference owned by EeveeSpotify, leaving Spotify's own
     /// keys untouched. Used by the "reset tweak settings" recovery action.
     static func resetEeveeSettings() {
@@ -222,6 +234,7 @@ extension UserDefaults {
             cleanShareLinksKey,
             blockSpotifyAnalyticsKey,
             debugLoggingEnabledKey,
+            premiumConfigurationDumpArmedKey,
             blockRatingPromptsKey,
             spicyShareSpotifyTokenKey,
             uncensorCrossProviderKey,

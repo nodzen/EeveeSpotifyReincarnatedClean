@@ -8,6 +8,7 @@ struct EeveeSettingsView: View {
     @State private var hasShownCommonIssuesTip = UserDefaults.hasShownCommonIssuesTip
     @State private var isClearingData = false
     @State private var debugLoggingEnabled = UserDefaults.debugLoggingEnabled
+    @State private var premiumConfigDumpArmed = UserDefaults.premiumConfigurationDumpArmed
 
     private func confirmDestructive(
         title: String,
@@ -21,6 +22,20 @@ struct EeveeSettingsView: View {
             onConfirm()
         })
         WindowHelper.shared.present(alert)
+    }
+
+    private func share(_ items: [Any]) {
+        let activityVC = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let rootVC = scene.windows.first?.rootViewController {
+            var topVC = rootVC
+            while let presented = topVC.presentedViewController { topVC = presented }
+            if let popover = activityVC.popoverPresentationController {
+                popover.sourceView = topVC.view
+                popover.sourceRect = CGRect(x: topVC.view.bounds.midX, y: topVC.view.bounds.midY, width: 0, height: 0)
+            }
+            topVC.present(activityVC, animated: true)
+        }
     }
 
     private func pushSettingsController(with view: any View, title: String) {
@@ -149,6 +164,33 @@ struct EeveeSettingsView: View {
                     isOn: $debugLoggingEnabled
                 )
 
+                Toggle("Capture Premium configuration", isOn: $premiumConfigDumpArmed)
+                    .onChange(of: premiumConfigDumpArmed) { armed in
+                        UserDefaults.premiumConfigurationDumpArmed = armed
+                        writeDebugLog("Premium configuration capture \(armed ? "armed" : "disarmed")")
+                    }
+
+                Text("Restart Spotify to capture the next configuration fetch.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
+                Button {
+                    let dumpURLs = PremiumConfigurationDumper.exportURLs
+                    guard !dumpURLs.isEmpty else {
+                        PopUpHelper.showPopUp(
+                            message: "No configuration dump yet. Turn on capture and restart the app.",
+                            buttonText: "OK"
+                        )
+                        return
+                    }
+                    share(dumpURLs)
+                } label: {
+                    HStack {
+                        Image(systemName: "square.and.arrow.up")
+                        Text("Export Premium Configuration")
+                    }
+                }
+
                 Button {
                     let logPath = eeveeDebugLogURL().path
                     guard FileManager.default.fileExists(atPath: logPath),
@@ -157,18 +199,7 @@ struct EeveeSettingsView: View {
                         PopUpHelper.showPopUp(message: "no_debug_log_found".localized, buttonText: "no_debug_log_found_ok".localized)
                         return
                     }
-                    let logURL = URL(fileURLWithPath: logPath)
-                    let activityVC = UIActivityViewController(activityItems: [logURL], applicationActivities: nil)
-                    if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                       let rootVC = scene.windows.first?.rootViewController {
-                        var topVC = rootVC
-                        while let presented = topVC.presentedViewController { topVC = presented }
-                        if let popover = activityVC.popoverPresentationController {
-                            popover.sourceView = topVC.view
-                            popover.sourceRect = CGRect(x: topVC.view.bounds.midX, y: topVC.view.bounds.midY, width: 0, height: 0)
-                        }
-                        topVC.present(activityVC, animated: true)
-                    }
+                    share([URL(fileURLWithPath: logPath)])
                 } label: {
                     HStack {
                         Image(systemName: "square.and.arrow.up")
