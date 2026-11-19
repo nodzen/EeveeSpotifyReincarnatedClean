@@ -272,3 +272,35 @@ managingSegmentsSectionDeps2 = "設定の「報告と下書き」に、作成中
 categoriesTitle = "カテゴリ";
 categoriesSectionTitle1 = "カテゴリごとの動作";
 categoriesSectionDeps1 = "オフ = 無視。表示 = バーへの描画のみ。手動 = スキップ前に確認。自動 = 何も表示せずスキップ。";
+
+// Recorder, AMOLED, privacy, lyrics (filled)
+amoled_theme = "AMOLED ブラックテーマ";
+audio_recording = "オーディオ録音";
+block_rating_prompts_description = "アプリ内のApp Store評価プロンプトを非表示にします。変更後はSpotifyを再起動してください。";
+block_spotify_analytics = "Spotifyアナリティクスをブロック";
+block_spotify_analytics_description = "Firebase、Crashlytics、Branch、ComScore、広告アトリビューション、匿名UIイベントの専用アップロードをブロックし、対応するSDKの収集を無効にします。認証、再生、コンテンツ、検索、基本的なストリーム報告は有効のままです。変更後はSpotifyを再起動してください。";
+debug_file_logging = "診断ログをファイルに書き込む";
+disable_liquid_glass = "Liquid Glassを削除（一部）";
+disable_liquid_glass_description = "Spotifyのチップ、検索バー、ヘッダーのブラーのガラス効果を削除します。ナビゲーションボタンはガラスのままです。アプリの再起動が必要です。";
+embed_genius_lyrics = "Geniusの歌詞を埋め込む";
+enable_recording = "録音を有効化";
+exportAppIcon = "現在のアイコンを書き出す";
+exportAppIconFailed = "現在のアイコンを書き出せませんでした。";
+fullResetSubtitle = "Spotifyのキーチェーン、サンドボックスディレクトリ、App Groupコンテナを消去します。再ログインが強制されます。完了後アプリは終了します。録音は保持されます。";
+hide_lyrics_under_cover_art = "歌詞をアートワークの下に表示しない";
+hide_lyrics_under_cover_art_description = "有効にすると、歌詞はアートワークの下に表示されず、アートワークをタップすると開きます。無効にすると、Spotifyは通常どおり歌詞を表示します。変更後はSpotifyを再起動してください。";
+karaoke_alignment_left = "左";
+karaoke_alignment_right = "右";
+karaoke_appearance_title = "ワード同期歌詞";
+karaoke_reversed_direction_description = "逆方向では行が下から上へ流れ、アクティブな行が画面の下部に表示されます。";
+lyrics_not_found = "この曲の歌詞が見つかりませんでした。";
+recorder_disabled_description = "録音はオフです。Spotifyは通常どおり再生します。";
+recorder_unavailable_description = "録音にはSpotifyのオーディオレンダーコールバックへのアクセスが必要です。このプロセスでは利用できないため、レコーダーは無効です。";
+recording_storage_description = "録音は「書類/Recordings」に保存されます。ダウンロードした曲はM4Aとして「書類」に保存されます。アートワークはM4Aに埋め込まれ、「カバーを別ファイルで保存」ではJPGも保存されます。ダウンロードボタンは再生中画面にあります。";
+save_artwork = "カバーを別ファイルで保存";
+spicy_token_sharing = "SpotifyトークンをSpicy Lyricsに送信";
+spicy_token_sharing_description = "Spicy LyricsがあなたのSpotifyアカウントとしてAPIを呼び出せるようにします。匿名リクエストが失敗し、このサービスを信頼する場合にのみ有効にしてください。";
+start_recording = "録音を開始";
+stop_recording = "録音を停止";
+uncensor_cross_provider = "検閲された語を他のプロバイダーから補完";
+uncensor_cross_provider_description = "歌詞に *** が含まれる場合、LRCLIB、Musixmatch、Geniusで欠けた語を探します。曲名とアーティスト名をそれらのサービスに送信します。";

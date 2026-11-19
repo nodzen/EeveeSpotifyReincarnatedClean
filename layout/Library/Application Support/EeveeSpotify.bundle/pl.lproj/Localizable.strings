@@ -310,3 +310,31 @@ managingSegmentsSectionDeps2 = "Ustawienia → „Zgłoszenia i szkice” przech
 categoriesTitle = "Kategorie";
 categoriesSectionTitle1 = "Akcje dla kategorii";
 categoriesSectionDeps1 = "Wył. = ignoruj. Pokaż = tylko rysuj na pasku. Ręcznie = pytaj przed pominięciem. Auto = pomijaj bez pytania.";
+
+// Recorder, AMOLED, privacy, lyrics (filled)
+amoled_theme = "Czarny motyw AMOLED";
+audio_recording = "Nagrywanie dźwięku";
+block_rating_prompts = "Blokuj prośby o ocenę";
+block_rating_prompts_description = "Ukrywa prośbę o ocenę w App Store wyświetlaną w aplikacji. Po zmianie uruchom Spotify ponownie.";
+block_spotify_analytics = "Blokuj analitykę Spotify";
+block_spotify_analytics_description = "Blokuje dedykowane przesyłania danych Firebase, Crashlytics, Branch, ComScore, atrybucji reklam i anonimowych zdarzeń interfejsu, a tam, gdzie to możliwe, wyłącza zbieranie danych przez SDK. Uwierzytelnianie, odtwarzanie, treści, wyszukiwanie i podstawowe raportowanie strumienia pozostają aktywne. Po zmianie uruchom Spotify ponownie.";
+debug_file_logging = "Zapisuj dziennik diagnostyczny do pliku";
+disable_liquid_glass = "Usuń Liquid Glass (częściowo)";
+disable_liquid_glass_description = "Usuwa szkło z chipów Spotify, paska wyszukiwania i rozmycia nagłówka. Przyciski nawigacji pozostają szklane. Wymaga ponownego uruchomienia aplikacji.";
+embed_genius_lyrics = "Osadzaj teksty z Genius";
+enable_recording = "Włącz nagrywanie";
+exportAppIcon = "Eksportuj aktualną ikonę";
+exportAppIconFailed = "Nie udało się wyeksportować aktualnej ikony.";
+hide_lyrics_under_cover_art = "Ukrywaj tekst pod okładką";
+hide_lyrics_under_cover_art_description = "Gdy włączone, tekst nie jest pokazywany pod okładką, a dotknięcie okładki ją otwiera. Gdy wyłączone, Spotify pokazuje teksty normalnie, ze swoim przyciskiem ukrywania. Po zmianie uruchom Spotify ponownie.";
+lyrics_not_found = "Nie udało się znaleźć tekstu tego utworu.";
+recorder_disabled_description = "Nagrywanie jest wyłączone. Spotify odtwarza normalnie.";
+recorder_unavailable_description = "Nagrywanie wymaga dostępu do wywołania zwrotnego renderowania audio Spotify. Ten proces go nie udostępnia, dlatego rejestrator jest wyłączony.";
+recording_storage_description = "Nagrania są zapisywane w Dokumenty/Nagrania. Pobrane utwory są zapisywane jako M4A w Dokumentach. Okładka jest osadzona w M4A; opcja „Zapisz okładkę jako osobny plik” zachowuje dodatkowo plik JPG. Przycisk pobierania znajduje się na ekranie Now Playing.";
+save_artwork = "Zapisz okładkę jako osobny plik";
+spicy_token_sharing = "Prześlij token Spotify do Spicy Lyrics";
+spicy_token_sharing_description = "Pozwala Spicy Lyrics wywoływać swoje API jako Twoje konto Spotify. Włączaj tylko wtedy, gdy anonimowe żądania zawodzą i ufasz tej usłudze.";
+start_recording = "Rozpocznij nagrywanie";
+stop_recording = "Zatrzymaj nagrywanie";
+uncensor_cross_provider = "Uzupełniaj ocenzurowane słowa z innych źródeł";
+uncensor_cross_provider_description = "Gdy tekst zawiera ***, szuka brakującego słowa w LRCLIB, Musixmatch i Genius. Przesyła tytuł i wykonawcę utworu do tych usług.";

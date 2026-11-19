@@ -282,3 +282,30 @@ uncensor_cross_provider = "Восстанавливать цензурные с�
 uncensor_cross_provider_description = "Если в тексте есть ***, ищет пропущенное слово в LRCLIB, Musixmatch и Genius. Отправляет название и исполнителя трека этим сервисам.";
 urlText = "URL";
 votedRecordsSB = "Отданные голоса (%@)";
+
+// SponsorBlock: отчёты (дозаполнено)
+copyButton = "Копировать";
+discardButton = "Отбросить";
+draftsEmpty = "Черновиков нет. Удерживайте шкалу прогресса подкаста, чтобы начать разметку сегмента.";
+draftsTitleSB = "Черновики";
+editSubmit = "Изменить / Отправить";
+hidden_locally_header = "Скрыто локально (%@)";
+hiddenFooter = "Сегменты здесь никогда не пропускаются автоматически на этом устройстве. Они по-прежнему существуют на сервере SponsorBlock.";
+hiddenSegmentsEmpty = "Скрытых сегментов нет.";
+incompleteButton = "Незавершённый";
+lyrics_not_found = "Не удалось найти текст этой песни.";
+popUpClearAllButton = "Очистить всё";
+popUpClearAllSubtitle = "Они снова будут пропускаться согласно правилам категорий.";
+popUpClearAllTitle = "Очистить все скрытые сегменты?";
+popUpRegenerateSubtitle = "Ваши существующие отправки и голоса больше не будут связаны с вами.";
+popUpRegenerateTitle = "Сгенерировать новый ID пользователя?";
+readyButton = "Готово";
+regenerateButton = "Перегенерировать";
+sponsorblock_reports_title = "Отчёты SponsorBlock";
+sponsorblockIDFooter = "Используется для атрибуции ваших отправок и голосов. Считайте это приватным паролем — никому не передавайте.";
+sponsorblockIDTitle = "Ваш SponsorBlock ID";
+unhideButton = "Показать снова";
+
+// SponsorBlock: отчёты (дозаполнено)
+draftsEpisodeLoc = "Эпизод %@";
+user_id_copied = "ID пользователя скопирован";
