@@ -29,11 +29,17 @@ private struct SpotifyVersion: Comparable {
 enum BundledConfigurationPolicy {
     static let legacyResourceName = "resolveconfiguration"
     static let spotify9176ResourceName = "resolveconfiguration_9_1_76"
+    static let spotify920ResourceName = "resolveconfiguration_9_2"
     private static let minimumVersionForSpotify9176Configuration = SpotifyVersion("9.1.76")!
+    private static let minimumVersionForSpotify92Configuration = SpotifyVersion("9.2.0")!
 
     static func resourceName(for spotifyVersion: String) -> String {
         guard let currentVersion = SpotifyVersion(spotifyVersion) else {
             return legacyResourceName
+        }
+
+        if currentVersion >= minimumVersionForSpotify92Configuration {
+            return spotify920ResourceName
         }
 
         return currentVersion < minimumVersionForSpotify9176Configuration

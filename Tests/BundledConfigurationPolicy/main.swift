@@ -21,7 +21,19 @@ require(
 require(
     BundledConfigurationPolicy.resourceName(for: "9.1.80")
         == BundledConfigurationPolicy.spotify9176ResourceName,
-    "Spotify 9.1.80 must use the new configuration"
+    "Spotify 9.1.80 must use the 9.1.76 configuration"
+)
+
+require(
+    BundledConfigurationPolicy.resourceName(for: "9.2.0")
+        == BundledConfigurationPolicy.spotify920ResourceName,
+    "Spotify 9.2.0 must use the 9.2 configuration"
+)
+
+require(
+    BundledConfigurationPolicy.resourceName(for: "9.2.14")
+        == BundledConfigurationPolicy.spotify920ResourceName,
+    "Spotify 9.2.x must use the 9.2 configuration"
 )
 
 print("BundledConfigurationPolicy tests passed")

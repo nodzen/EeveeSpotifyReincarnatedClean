@@ -82,3 +82,8 @@ inspect(
     "6b3ca5af9c686c6899386fa3900d8306608d2d2093b30964eaba06742123907f",
     1089,
 )
+inspect(
+    BUNDLE / "resolveconfiguration_9_2.bnk",
+    "f9bf6b0fa621a42465da18b007488a27d27430ccaf521200dd22e28c4088efa5",
+    1191,
+)
