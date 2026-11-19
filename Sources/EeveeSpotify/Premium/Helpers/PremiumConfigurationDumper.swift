@@ -13,12 +13,16 @@ import Foundation
 // app relaunches and can be exported from Settings > Debug.
 //
 // Off until armed from Settings (or EEVEE_ENABLE_CONFIG_PROBE=1), because the
-// bodies are account-specific.
+// bodies are account-specific. Diagnostic builds capture unconditionally.
 enum PremiumConfigurationDumper {
     static let bundleResourceName = "resolveconfiguration_9_2.bnk"
 
+    // Debug builds capture automatically: the variant exists to take this one
+    // snapshot. Release builds only capture while armed from Settings.
     static var isArmed: Bool {
-        UserDefaults.premiumConfigurationDumpArmed || eeveeEnvFlag("EEVEE_ENABLE_CONFIG_PROBE")
+        EeveeDebug.buildEnabled
+            || UserDefaults.premiumConfigurationDumpArmed
+            || eeveeEnvFlag("EEVEE_ENABLE_CONFIG_PROBE")
     }
 
     private static let lock = NSLock()
