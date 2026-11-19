@@ -49,7 +49,10 @@ struct EeveePatchingSettingsView: View {
                     )
                 }
 
-                if EeveeSpotify.isSpotify91Family {
+                // SmartShuffle_CoreImpl.SmartShuffleHandlerImplementation still
+                // carries checkRecommendationsEnabled and
+                // recommendationIsBeingAddedWithTrackID: on 9.2.0.
+                if EeveeSpotify.isSpotify91OrNewer {
                     Section(
                         footer: Text(
                             "true_shuffle_dec".localized
