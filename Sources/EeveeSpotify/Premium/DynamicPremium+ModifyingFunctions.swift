@@ -410,7 +410,7 @@ private var propertyReplacements: [EeveePropertyReplacement] {
     EeveePropertyReplacement(name: "lyrics_shareable", modification: .forceBool(true)),
     EeveePropertyReplacement(name: "enable_share_link_preview_uploads", modification: .forceBool(true)),
     EeveePropertyReplacement(name: "enable_sharing_v2", modification: .forceBool(true))
-]
+] + PremiumFeatureReveals.replacements
 }
 
 private func modifyAssignedValues(_ values: inout [AssignedValue]) {
@@ -434,14 +434,15 @@ private func modifyAssignedValues(_ values: inout [AssignedValue]) {
 /// Rewrites 9.2's remote configuration (remote-config-resolver/v3/configuration),
 /// a serialized `ResolveResponse`. On 9.2 it replaces the bootstrap and customize
 /// responses modifyRemoteConfiguration rewrites, so none of propertyReplacements
-/// reach it; only the crossfade replacements are applied here so far. Returns nil
-/// when the bytes are not that proto or nothing changed, so the caller leaves the
-/// response untouched.
+/// reach it; only the replacements that must work without a full overwrite are
+/// applied here (crossfade, and the Premium gates in PremiumFeatureReveals).
+/// Returns nil when the bytes are not that proto or nothing changed, so the
+/// caller leaves the response untouched.
 func rewriteRemoteConfigurationData(_ data: Data) -> Data? {
     guard var response = try? ResolveResponse(serializedBytes: data),
           !response.configuration.assignedValues.isEmpty else { return nil }
 
-    let replacements = EeveeCrossfade.replacements
+    let replacements = EeveeCrossfade.replacements + PremiumFeatureReveals.replacements
     func summary() -> String {
         replacements.compactMap { replacement in
             guard let scope = replacement.scope, let name = replacement.name else { return nil }

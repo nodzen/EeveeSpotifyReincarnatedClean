@@ -52,6 +52,11 @@ compile_and_run bundled-configuration-policy \
     Sources/EeveeSpotify/Premium/Helpers/BundledConfigurationPolicy.swift \
     Tests/BundledConfigurationPolicy/main.swift
 
+compile_and_run premium-feature-reveals \
+    Sources/EeveeSpotify/Premium/Models/EeveePropertyReplacement.swift \
+    Sources/EeveeSpotify/Premium/Helpers/PremiumFeatureReveals.swift \
+    Tests/PremiumFeatureReveals/main.swift
+
 compile_and_run synthetic-lyrics-task-tracker \
     Sources/EeveeSpotify/Shared/Helpers/SyntheticLyricsTaskTracker.swift \
     Tests/SyntheticLyricsTaskTracker/main.swift
