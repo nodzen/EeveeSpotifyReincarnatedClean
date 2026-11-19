@@ -1,5 +1,6 @@
 import hashlib
 import pathlib
+import re
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -70,6 +71,41 @@ def inspect(path: pathlib.Path, expected_sha256: str, expected_assignments: int)
         assert name
 
     print(f"{path.name}: {len(data)} bytes, {len(assignments)} assignments")
+
+
+def assignment_keys(path: pathlib.Path) -> set[tuple[str, str]]:
+    keys = set()
+    for number, wire, assignment in read_fields(path.read_bytes()):
+        if number != 3 or wire != 2:
+            continue
+        property_id = next(
+            value for number, wire, value in read_fields(assignment) if number == 1 and wire == 2
+        )
+        property_fields = read_fields(property_id)
+        scope = next(value for number, wire, value in property_fields if number == 1 and wire == 2)
+        name = next(value for number, wire, value in property_fields if number == 2 and wire == 2)
+        keys.add((scope.decode(), name.decode()))
+    return keys
+
+
+# Every gate the tweak enables must exist in the Premium snapshot it ships
+# with. A made-up scope or property name would be appended to the response and
+# silently do nothing, so the list is checked against the snapshot here.
+premium_keys = assignment_keys(BUNDLE / "resolveconfiguration_9_2.bnk")
+revealed = set()
+source = ROOT / "Sources/EeveeSpotify/Premium/Helpers/PremiumFeatureReveals.swift"
+text = source.read_text()
+enabled_lines = [line for line in text.splitlines() if ".forceBool(true)" in line]
+for line in enabled_lines:
+    name = re.search(r'name: "([^"]+)"', line)
+    scope = re.search(r'scope: "([^"]+)"', line)
+    assert name and scope, f"format drifted, cannot read: {line.strip()}"
+    revealed.add((scope.group(1), name.group(1)))
+
+assert len(revealed) == len(enabled_lines), "some reveals were parsed twice"
+missing = sorted(revealed - premium_keys)
+assert not missing, f"revealed keys missing from the 9.2 snapshot: {missing}"
+print(f"PremiumFeatureReveals: {len(revealed)} enabled keys all present in the 9.2 snapshot")
 
 
 inspect(
