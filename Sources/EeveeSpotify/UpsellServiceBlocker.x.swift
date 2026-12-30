@@ -147,7 +147,6 @@ class SelfLoadingUpsellBannerViewKill: ClassHook<UIView> {
         target.isUserInteractionEnabled = false
         if target.superview != nil {
             upsellServiceLog("suppressed SelfLoadingUpsellBannerUIView")
-            target.removeFromSuperview()
         }
     }
 }

@@ -1,0 +1,20 @@
+import Foundation
+
+var timing = KaraokeTiming()
+precondition(timing.offset(for: "a") == 0)
+timing.set(KaraokeTiming.step, for: "a")
+timing.set(-350, for: "b")
+precondition(timing.offset(for: "a") == 100)
+precondition(timing.offset(for: "b") == -350)
+timing.set(Int.min, for: "a")
+timing.set(Int.max, for: "b")
+precondition(timing.offset(for: "a") == -5000 && timing.offset(for: "b") == 5000)
+timing.set(0, for: "a")
+timing.set(500, for: "")
+let data = try JSONEncoder().encode(timing)
+let saved = try JSONDecoder().decode(KaraokeTiming.self, from: data)
+precondition(saved.offset(for: "a") == 0 && saved.offset(for: "") == 0 && saved.offset(for: "b") == 5000)
+for i in 1...200 { timing.set(100, for: "track-\(i)") }
+precondition(timing.offset(for: "b") == 0)
+precondition(timing.offset(for: "track-1") == 100 && timing.offset(for: "track-200") == 100)
+print("Karaoke per-track persistence, limits and reset tests passed")

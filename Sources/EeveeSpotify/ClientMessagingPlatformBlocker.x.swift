@@ -73,8 +73,7 @@ class CMPBottomSheetPageHook: ClassHook<UIViewController> {
     }
 }
 
-// The Home banner is rendered by a dedicated banner view. Same pattern as
-// SelfLoadingUpsellBannerViewKill: hide on attach, then detach.
+// Keep the banner attached: Spotify installs safe-area constraints after this callback.
 class CMPBannerViewHook: ClassHook<UIView> {
     typealias Group = CMPBannerViewGroup
     static let targetName =
@@ -86,7 +85,6 @@ class CMPBannerViewHook: ClassHook<UIView> {
         target.isUserInteractionEnabled = false
         if target.superview != nil {
             cmpLog("suppressed CMP banner view")
-            target.removeFromSuperview()
         }
     }
 }
@@ -110,11 +108,6 @@ class UpsellBannerViewHook: ClassHook<UIView> {
         target.isUserInteractionEnabled = false
         if target.superview != nil {
             cmpLog("suppressed SelfLoadingUpsellBannerUIView")
-            // Never rip the view out synchronously: at cold start this fires
-            // mid-layout and mutates the hierarchy UIKit is installing.
-            // Hide now, remove on the next runloop pass.
-            let view: UIView = target
-            DispatchQueue.main.async { view.removeFromSuperview() }
         }
     }
 }
@@ -129,9 +122,6 @@ class PremiumUpsellBannerViewHook: ClassHook<UIView> {
         target.isUserInteractionEnabled = false
         if target.superview != nil {
             cmpLog("suppressed PremiumUpsellHeaderCentralView")
-            // Same as above: deferred removal, never mid-layout.
-            let view: UIView = target
-            DispatchQueue.main.async { view.removeFromSuperview() }
         }
     }
 }
@@ -147,8 +137,6 @@ class PremiumUpsellControlPanelHook: ClassHook<UIView> {
         target.isUserInteractionEnabled = false
         if target.superview != nil {
             cmpLog("suppressed PremiumUpsellControlPanel")
-            let view: UIView = target
-            DispatchQueue.main.async { view.removeFromSuperview() }
         }
     }
 }

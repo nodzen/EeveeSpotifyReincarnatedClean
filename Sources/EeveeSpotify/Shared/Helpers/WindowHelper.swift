@@ -3,18 +3,31 @@ import UIKit
 struct WindowHelper {
     static let shared = WindowHelper()
     
-    let window: UIWindow
-    let rootViewController: UIViewController
-    
-    private init() { 
-        self.window = UIApplication.shared.windows.first ?? UIWindow()
-        self.rootViewController = window.rootViewController ?? UIViewController()
+    private init() {}
+
+    // Scenes reconnect and replace their root controllers. Avoid both stale
+    // roots and overlay windows (including the small karaoke button at +1).
+    var window: UIWindow? {
+        let active = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }
+            .flatMap(\.windows)
+        // Older hosts may not supply a scene manifest.
+        let candidates = active.isEmpty ? UIApplication.shared.windows : active
+        let windows = candidates.filter { $0.windowLevel == .normal && !$0.isHidden && $0.rootViewController != nil }
+        return windows.first(where: \.isKeyWindow) ?? windows.first
+    }
+
+    var topViewController: UIViewController? {
+        guard var top = window?.rootViewController else { return nil }
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        return top
     }
 
     func present(_ viewController: UIViewController) {
-        rootViewController.present(viewController, animated: true)
+        topViewController?.present(viewController, animated: true)
     }
-    
+
     func findFirstSubview(_ regex: String, in view: UIView) -> UIView? {
         for subview in view.subviews {
             if NSStringFromClass(type(of: subview)) ~= regex {
@@ -29,10 +42,11 @@ struct WindowHelper {
     }
 
     func findFirstViewController(_ regex: String) -> UIViewController? {
-        guard let rootView = self.rootViewController.view else { return nil }
+        guard let rootView = window?.rootViewController?.view else { return nil }
         var result: UIViewController?
         
         func searchViews(_ view: UIView) {
+            guard result == nil else { return }
             if let viewController = self.viewController(for: view) {
                 if NSStringFromClass(type(of: viewController)) ~= regex {
                     result = viewController
@@ -50,11 +64,11 @@ struct WindowHelper {
     }
     
     func dismissCurrentViewController() {
-        rootViewController.dismiss(animated: true)
+        window?.rootViewController?.dismiss(animated: true)
     }
 
     func overrideUserInterfaceStyle(_ style: UIUserInterfaceStyle) {
-        window.overrideUserInterfaceStyle = style
+        window?.overrideUserInterfaceStyle = style
     }
 
     func viewController(for view: UIView) -> UIViewController? {

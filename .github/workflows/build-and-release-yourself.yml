@@ -114,7 +114,7 @@ jobs:
           [ -n "$BUNDLE_SRC" ]    && INJECT+=("$BUNDLE_SRC")
 
           cyan -i ${{ github.workspace }}/spotify.ipa -o "$OUT" \
-               -f "${INJECT[@]}" -c 9 -m 15.0 -du
+               -f "${INJECT[@]}" -c 9 -du
           echo "OUT_IPA=$OUT" >> $GITHUB_ENV
 
       - name: Fetch OpeninSafariSpotify extension (.appex)

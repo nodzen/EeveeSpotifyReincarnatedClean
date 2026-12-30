@@ -5,7 +5,7 @@ import Orion
 // Patching lives in SpotifyResponsePatcher so HttpClientURLSessionHook can share it.
 
 class SPTDataLoaderServiceHook: ClassHook<NSObject>, SpotifySessionDelegate {
-    typealias Group = PremiumBootstrapGroup
+    typealias Group = SpotifySessionResponsesGroup
     static let targetName = "SPTDataLoaderService"
 
     func URLSession(
@@ -13,6 +13,16 @@ class SPTDataLoaderServiceHook: ClassHook<NSObject>, SpotifySessionDelegate {
         task: URLSessionDataTask,
         didCompleteWithError error: Error?
     ) {
+        if let completion = HomeFeedResponses.finish(task, error: error) {
+            if let body = completion.body { orig.URLSession(session, dataTask: task, didReceiveData: body) }
+            orig.URLSession(session, task: task, didCompleteWithError: error)
+            return
+        }
+        guard HomeFeedResponses.route(task.currentRequest?.url) == .originalHooks else {
+            orig.URLSession(session, task: task, didCompleteWithError: error)
+            return
+        }
+
         if let request = task.currentRequest {
             SpotifyAccessTokenStore.capture(from: request)
         }
@@ -221,6 +231,13 @@ class SPTDataLoaderServiceHook: ClassHook<NSObject>, SpotifySessionDelegate {
         didReceiveResponse response: HTTPURLResponse,
         completionHandler handler: @escaping (URLSession.ResponseDisposition) -> Void
     ) {
+        let route = HomeFeedResponses.route(task.currentRequest?.url)
+        if route != .originalHooks {
+            if route == .home { HomeFeedResponses.begin(task) }
+            orig.URLSession(session, dataTask: task, didReceiveResponse: response, completionHandler: handler)
+            return
+        }
+
         // Decisive signal: does the response reach the hook at all?
         if let diagURL = task.currentRequest?.url,
            diagURL.isLyrics || ScrollsitaLyricsCardPatcher.shouldHandle(diagURL) {
@@ -270,6 +287,12 @@ class SPTDataLoaderServiceHook: ClassHook<NSObject>, SpotifySessionDelegate {
         dataTask task: URLSessionDataTask,
         didReceiveData data: Data
     ) {
+        switch HomeFeedResponses.route(task.currentRequest?.url) {
+        case .home: HomeFeedResponses.append(data, for: task); return
+        case .passthrough: orig.URLSession(session, dataTask: task, didReceiveData: data); return
+        case .originalHooks: break
+        }
+
         guard let url = task.currentRequest?.url ?? task.originalRequest?.url else {
             orig.URLSession(session, dataTask: task, didReceiveData: data)
             return

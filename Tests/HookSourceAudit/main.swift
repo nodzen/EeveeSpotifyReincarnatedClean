@@ -201,6 +201,12 @@ private func checkOracleTelemetryAndCohortSweep() {
             "DynamicPremium+ModifyingFunctions.swift must log [ORACLE][COHORT_FLAG_KILLED]")
 }
 
+// Spotify may install constraints on a later main-queue pass, even for hidden views.
+for blocker in ["ClientMessagingPlatformBlocker", "ModernPromotionBlockers", "UpsellServiceBlocker", "EeveeAdBlockerExtended"] {
+    let source = readSource("Sources/EeveeSpotify/\(blocker).x.swift")
+    require(!source.contains(".removeFromSuperview("), "\(blocker) must keep Spotify views attached")
+}
+
 checkUnifiedAdURLPredicates()
 checkPremiumForceFlags()
 checkHookActivationRegistration()

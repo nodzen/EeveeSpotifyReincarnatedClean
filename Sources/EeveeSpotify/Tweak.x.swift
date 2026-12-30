@@ -26,6 +26,7 @@ func exitApplication() {
 
 // Premium hooks are split so core network/bootstrap patching can stay enabled
 // even if certain UI hooks break on a specific Spotify build.
+struct SpotifySessionResponsesGroup: HookGroup {}
 struct PremiumBootstrapGroup: HookGroup { }      // Intercept bootstrap + mutate UCS
 struct PremiumUIHooksGroup: HookGroup { }       // UI JSON injections, Siri tweaks, etc.
 
@@ -289,26 +290,8 @@ struct EeveeSpotify: Tweak {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
     }
 
-    private static var spotifyVersionParts: [Int] {
-        spotifyVersion.split(separator: ".").compactMap { Int($0) }
-    }
+    static var isSpotify91OrNewer: Bool { hookTarget == .v91 }
 
-    // Features backed by the old private Spotify surfaces are not safe to show
-    // once Spotify moves past the 9.0 UI family unless a new hook is verified.
-    static var isSpotify91OrNewer: Bool {
-        let parts = spotifyVersionParts
-        // Unknown versions fail closed: these controls are tied to private 9.0
-        // UI surfaces and should not be offered without a known compatible app.
-        guard parts.count >= 2 else { return true }
-        return parts[0] > 9 || (parts[0] == 9 && parts[1] >= 1)
-    }
-
-    // These hooks are currently verified only against the 9.1.x surface.
-    static var isSpotify91Family: Bool {
-        let parts = spotifyVersionParts
-        return parts.count >= 2 && parts[0] == 9 && parts[1] == 1
-    }
-    
     static var hookTarget: VersionHookTarget {
         let version = spotifyVersion
 
@@ -416,6 +399,7 @@ struct EeveeSpotify: Tweak {
         // Block ClientMessagingPlatform marketing surfaces (9.1.84 win-back
         // fullscreen takeover and Home Premium banner) and their element views.
         activateClientMessagingPlatformBlocker()
+        activateHomeDeclutter()
 
         // Suppress the App Store "Enjoying Spotify?" rating prompt.
         activateRatingPromptBlocker()
@@ -489,8 +473,11 @@ struct EeveeSpotify: Tweak {
 
     }
 
-    /// Spotify 9.1.x configuration. Runs instead of configurePre91AndLatest().
+    /// Spotify 9.1+ configuration. Runs instead of configurePre91AndLatest().
     private func configureV91() {
+        if HomeFeedResponses.originalHooksEnabled || HomeFeedResponses.enabled {
+            SpotifySessionResponsesGroup().activate()
+        }
         // Premium patching (9.1.x)
         // Always activate the *bootstrap interceptor*; it is required for premium patching.
         if UserDefaults.patchType.isPatching {
@@ -606,7 +593,7 @@ struct EeveeSpotify: Tweak {
         activateKaraokeHooks()
     }
 
-    /// Pre-9.1 and post-9.1 (latest) configuration. Skipped on 9.1.x.
+    /// Legacy configuration, for versions before 9.1.
     private func configurePre91AndLatest() {
         // For other versions, activate all features normally
         if UserDefaults.experimentsOptions.showInstagramDestination {

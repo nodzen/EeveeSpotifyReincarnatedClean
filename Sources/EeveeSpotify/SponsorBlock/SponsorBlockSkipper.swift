@@ -47,8 +47,7 @@ final class SponsorBlockSkipper {
     }
     private var currentEpisodeID: String?
     private var currentSegments: [SponsorBlockSegment] = []
-    private var fetchInFlight = false
-    private var emptyEpisodeIDs: Set<String> = []
+    private var fetchState = SponsorBlockFetchState()
     private var lastSeekMonotonicMs: UInt64 = 0
     private var probedURIs: Set<String> = []
 
@@ -81,22 +80,12 @@ final class SponsorBlockSkipper {
 
     @discardableResult
     func seekTo(seconds: Double) -> Bool {
-        var ok = false
         queue.sync {
-            guard let player = lastPlayer else { return }
-            let target = max(0, seconds)
-            preSeekPosition = lastPosition
-            pendingSeekTarget = target
-            pendingSeekDeadline = uptimeSec() + 2.5
+            guard seek(toSeconds: max(0, seconds)) else { return false }
             dismissedUUIDs.removeAll()
             playthroughAllowed.removeAll()
-            seek(player: player, toSeconds: target)
-            lastPosition = target
-            lastPositionStamp = uptimeSec()
-            writeDebugLog("[SB] user-initiated seek -> \(fmt(target))s")
-            ok = true
+            return true
         }
-        return ok
     }
 
     private var pendingSeekTarget: Double?
@@ -112,11 +101,41 @@ final class SponsorBlockSkipper {
     private var pollTimer: DispatchSourceTimer?
     private var seekSelectorCached: Selector?
 
+    func optionsChanged() {
+        queue.async {
+            let options = UserDefaults.sponsorBlockOptions
+            guard options.enabled else { self.clearEpisode(); return }
+            if let episode = self.currentEpisodeID {
+                self.fetchSegments(for: episode, options: options)
+            }
+        }
+    }
+
+    private func clearEpisode() {
+        stopPolling()
+        guard currentEpisodeID != nil else { return }
+        currentEpisodeID = nil
+        currentSegments = []
+        fetchState = SponsorBlockFetchState()
+        dismissedUUIDs.removeAll()
+        promptedUUIDs.removeAll()
+        playthroughAllowed.removeAll()
+        lastPlayer = nil
+        lastPosition = 0
+        lastPositionStamp = 0
+        lastDuration = 0
+        lastIsPlaying = false
+        pendingSeekTarget = nil
+        preSeekPosition = nil
+        seekSelectorCached = nil
+        broadcastSegments()
+    }
+
     func processStateChange(player: AnyObject, state: AnyObject) {
         let options = UserDefaults.sponsorBlockOptions
         guard options.enabled else { return }
 
-        let trackObj = state.value(forKey: "track") as AnyObject?
+        let trackObj = safeRead(state, "track") as AnyObject?
         let isPodcastFlag = safeBool(trackObj, "isPodcast") ?? false
         let isVideoFlag   = safeBool(trackObj, "isVideo") ?? false
         let uriObj        = safeRead(trackObj, "URI")
@@ -140,39 +159,22 @@ final class SponsorBlockSkipper {
         // video podcasts even though they have spotify:episode: URIs.
         let isEpisodeURI = uriString.hasPrefix("spotify:episode:") || uriString.contains("/episode/")
         guard isEpisodeURI, let episodeID = extractEpisodeID(fromURI: uriString) else {
-            queue.async {
-                // Stop the timer immediately before clearing state, so that
-                // any in-flight poll tick sees empty segments and cannot seek a music track.
-                self.stopPolling()
-                let wasActive = (self.currentEpisodeID != nil) || !self.currentSegments.isEmpty
-                if wasActive {
-                    writeDebugLog("[SB] track changed away (isPodcastFlag=\(isPodcastFlag ? "Y" : "N") isVideoFlag=\(isVideoFlag ? "Y" : "N") uri=\(uriString.isEmpty ? "<nil>" : uriString)) — clearing")
-                    self.currentEpisodeID = nil
-                    self.currentSegments = []
-                    self.dismissedUUIDs.removeAll()
-                    self.promptedUUIDs.removeAll()
-                    self.lastDuration = 0
-                    self.lastIsPlaying = false
-                    self.pendingSeekTarget = nil
-                    self.preSeekPosition = nil
-                    // Clear cached seek selector so it cannot be reused on a non-episode track.
-                    self.seekSelectorCached = nil
-                    self.broadcastSegments()
-                }
-            }
+            queue.async { self.clearEpisode() }
             return
         }
         if !isPodcastFlag && options.verboseLogging {
             writeDebugLog("[SB] note: isPodcast=N but URI is episode — proceeding (uri=\(uriString) isVideo=\(isVideoFlag ? "Y" : "N"))")
         }
 
-        let positionRaw: Double = (state.value(forKey: "position") as? NSNumber)?.doubleValue ?? 0
-        let durationRaw: Double = (state.value(forKey: "duration") as? NSNumber)?.doubleValue ?? 0
-        let playbackSpeed: Double = (state.value(forKey: "playbackSpeed") as? NSNumber)?.doubleValue ?? 1.0
-        let isPlaying: Bool = (state.value(forKey: "isPlaying") as? Bool) ?? false
+        let positionRaw: Double = (safeRead(state, "position") as? NSNumber)?.doubleValue ?? 0
+        let durationRaw: Double = (safeRead(state, "duration") as? NSNumber)?.doubleValue ?? 0
+        let playbackSpeed: Double = (safeRead(state, "playbackSpeed") as? NSNumber)?.doubleValue ?? 1.0
+        let isPlaying: Bool = (safeRead(state, "isPlaying") as? Bool) ?? false
         let positionSec = normalizeSeconds(positionRaw, durationHint: durationRaw)
 
         queue.async {
+            let options = UserDefaults.sponsorBlockOptions
+            guard options.enabled else { self.clearEpisode(); return }
             self.lastPlayer = player
             let now = self.uptimeSec()
             let firstStateForEpisode = (episodeID != self.currentEpisodeID) || (self.lastPositionStamp == 0)
@@ -236,15 +238,10 @@ final class SponsorBlockSkipper {
                 self.playthroughAllowed.removeAll()
                 self.pendingSeekTarget = nil
                 self.preSeekPosition = nil
-                self.fetchInFlight = false
                 self.broadcastSegments()
                 writeDebugLog("[SB] new episode \(episodeID) (preloaded \(self.currentSegments.count) local)")
-                self.fetchSegments(for: episodeID, options: options)
-            } else if self.currentSegments.isEmpty
-                      && !self.fetchInFlight
-                      && !self.emptyEpisodeIDs.contains(episodeID) {
-                self.fetchSegments(for: episodeID, options: options)
             }
+            self.fetchSegments(for: episodeID, options: options)
 
             if isPlaying && !self.currentSegments.isEmpty {
                 self.startPolling()
@@ -265,10 +262,12 @@ final class SponsorBlockSkipper {
         t.schedule(deadline: .now() + .milliseconds(250), repeating: .milliseconds(250))
         t.setEventHandler { [weak self] in
             guard let self else { return }
+            let options = UserDefaults.sponsorBlockOptions
+            guard options.enabled else { self.clearEpisode(); return }
             guard self.lastIsPlaying else { return }
             let elapsed = self.uptimeSec() - self.lastPositionStamp
             let est = self.lastPosition + elapsed * self.lastPlaybackSpeed
-            self.checkAndSkip(reportedPosition: est, options: UserDefaults.sponsorBlockOptions)
+            self.checkAndSkip(reportedPosition: est, options: options)
         }
         t.resume()
         pollTimer = t
@@ -284,7 +283,7 @@ final class SponsorBlockSkipper {
     }
 
     private func checkAndSkip(reportedPosition pos: Double, options: SponsorBlockOptions) {
-        guard !currentSegments.isEmpty else { return }
+        guard options.enabled, lastIsPlaying, !currentSegments.isEmpty else { return }
         // Safety guard: never seek if we are not on an episode track.
         guard currentEpisodeID != nil else { return }
 
@@ -313,7 +312,7 @@ final class SponsorBlockSkipper {
             guard pos >= seg.start, pos < (seg.end - 0.25) else { continue }
 
             if action == .manualSkip {
-                promptManualSkip(seg: seg, options: options)
+                if !options.logOnly { promptManualSkip(seg: seg) }
                 continue
             }
 
@@ -329,16 +328,7 @@ final class SponsorBlockSkipper {
                 writeDebugLog("[SB] logOnly=true — not seeking")
                 return
             }
-            guard let player = lastPlayer else {
-                writeDebugLog("[SB] no player ref")
-                return
-            }
-            preSeekPosition = lastPosition
-            pendingSeekTarget = targetSec
-            pendingSeekDeadline = uptimeSec() + 2.5
-            seek(player: player, toSeconds: targetSec)
-            lastPosition = targetSec
-            lastPositionStamp = uptimeSec()
+            guard seek(toSeconds: targetSec) else { return }
             if options.showToast {
                 let segCapture = seg
                 SponsorBlockReportingUI.presentSkipFeedback(segment: segCapture) { [weak self] in
@@ -351,66 +341,54 @@ final class SponsorBlockSkipper {
 
     private func undoSkip(seg: SponsorBlockSegment) {
         queue.async {
-            guard let player = self.lastPlayer else { return }
             let target = max(0, seg.start - 0.25)
-            self.preSeekPosition = self.lastPosition
-            self.pendingSeekTarget = target
-            self.pendingSeekDeadline = self.uptimeSec() + 2.5
+            guard self.currentSegments.contains(seg), self.seek(toSeconds: target) else { return }
             self.playthroughAllowed.insert(seg.uuid)
-            self.seek(player: player, toSeconds: target)
-            self.lastPosition = target
-            self.lastPositionStamp = self.uptimeSec()
             writeDebugLog("[SB] undo skip cat=\(seg.category) -> \(fmt(target))s, playthrough=\(seg.uuid)")
         }
     }
 
-    private func promptManualSkip(seg: SponsorBlockSegment, options: SponsorBlockOptions) {
+    private func promptManualSkip(seg: SponsorBlockSegment) {
         guard !promptedUUIDs.contains(seg.uuid) else { return }
         promptedUUIDs.insert(seg.uuid)
         let title = "\(SponsorBlockFormatters.categoryShortName(seg.category)) (\(Int(seg.duration))s)"
         SponsorBlockToast.shared.showAction(message: title, actionTitle: "Skip") { [weak self] in
             self?.queue.async {
                 guard let self else { return }
-                guard let player = self.lastPlayer else { return }
                 let targetSec = seg.end + 0.05
-                self.preSeekPosition = self.lastPosition
-                self.pendingSeekTarget = targetSec
-                self.pendingSeekDeadline = self.uptimeSec() + 2.5
-                self.seek(player: player, toSeconds: targetSec)
-                self.lastPosition = targetSec
-                self.lastPositionStamp = self.uptimeSec()
+                guard self.currentSegments.contains(seg),
+                      UserDefaults.sponsorBlockOptions.action(for: seg.category) == .manualSkip,
+                      self.seek(toSeconds: targetSec) else { return }
                 writeDebugLog("[SB] manual-skip accepted cat=\(seg.category) -> \(fmt(targetSec))s")
             }
         }
     }
 
     private func fetchSegments(for episodeID: String, options: SponsorBlockOptions) {
-        guard !fetchInFlight else { return }
-        fetchInFlight = true
+        guard let request = fetchState.begin(episodeID, options: options, now: uptimeSec()) else { return }
         writeDebugLog("[SB] fetching segments for \(episodeID)")
         SponsorBlockAPI.fetchSegments(episodeID: episodeID, options: options) { [weak self] result in
             guard let self else { return }
             self.queue.async {
-                self.fetchInFlight = false
-                if episodeID != self.currentEpisodeID { return }
+                let options = UserDefaults.sponsorBlockOptions
+                let failed: Bool
+                if case .failure = result { failed = true } else { failed = false }
+                guard self.fetchState.accept(request, episode: self.currentEpisodeID, options: options,
+                                            failed: failed, now: self.uptimeSec()) else { return }
                 switch result {
                 case .success(let segs):
                     let merged = self.mergeWithLocal(serverSegs: segs, episodeID: episodeID)
                     self.currentSegments = merged
                     self.broadcastSegments()
                     if merged.isEmpty {
-                        if segs.isEmpty {
-                            if self.emptyEpisodeIDs.count >= 200 { self.emptyEpisodeIDs.removeAll() }
-                            self.emptyEpisodeIDs.insert(episodeID)
-                            writeDebugLog("[SB] no segments for \(episodeID) (cached empty)")
-                        }
+                        self.stopPolling()
                     } else {
                         writeDebugLog("[SB] got \(segs.count) API + \(merged.count - segs.count) local segments for \(episodeID)")
                         for s in merged {
                             let mark = SponsorBlockLocalSegment.isLocalUUID(s.uuid) ? " [local]" : ""
                             writeDebugLog("[SB]   - \(s.category) \(fmt(s.start))..\(fmt(s.end)) (\(fmt(s.duration))s)\(mark)")
                         }
-                        if UserDefaults.sponsorBlockOptions.respectManualSeek {
+                        if options.respectManualSeek {
                             let pos = self.lastPosition
                             for seg in merged
                             where pos >= seg.start && pos < seg.end {
@@ -433,24 +411,28 @@ final class SponsorBlockSkipper {
         }
     }
 
-    private func seek(player: AnyObject, toSeconds seconds: Double) {
-        let sel = resolveSeekSelector(on: player)
-        guard let sel else {
-            writeDebugLog("[SB] no seek selector on \(String(cString: class_getName(object_getClass(player))))")
-            return
-        }
-        guard let cls = object_getClass(player) else { return }
-        guard let method = class_getInstanceMethod(cls, sel) else { return }
-        // Spotify variants pass seek as either seconds (Double) or ms (Double).
-        // Read the encoded arg type to pick the right unit instead of guessing.
+    private func seek(toSeconds seconds: Double) -> Bool {
+        guard seconds.isFinite, UserDefaults.sponsorBlockOptions.enabled,
+              currentEpisodeID != nil, let player = lastPlayer,
+              let sel = resolveSeekSelector(on: player),
+              let cls = object_getClass(player),
+              let method = class_getInstanceMethod(cls, sel) else { return false }
+        // The bridge calls objc_msgSend with exactly one Double argument.
         let argType: String = {
             guard let raw = method_copyArgumentType(method, 2) else { return "?" }
             defer { free(raw) }
             return String(cString: raw)
         }()
-        let argDouble = (argType == "d") ? seconds : seconds * 1000.0
+        guard argType == "d" else { return false }
+        let argDouble = NSStringFromSelector(sel) == "seekToMs:" ? seconds * 1000.0 : seconds
         writeDebugLog("[SB] seek -[\(String(cString: class_getName(cls))) \(NSStringFromSelector(sel))] arg=\(fmt(argDouble)) (type=\(argType))")
         EeveeSBInvokeSeekDouble(player, sel, argDouble)
+        preSeekPosition = lastPosition
+        pendingSeekTarget = seconds
+        lastPositionStamp = uptimeSec()
+        pendingSeekDeadline = lastPositionStamp + 2.5
+        lastPosition = seconds
+        return true
     }
 
     private func resolveSeekSelector(on player: AnyObject) -> Selector? {

@@ -40,3 +40,7 @@ scripts/spotify_symbol_diff.py
 
 # decrypted vanilla IPAs kept locally
 ipaclean/
+
+# Local configuration captures include account-specific attributes.
+/conf9.2/
+/EeveePremiumConfig/

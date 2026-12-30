@@ -10,25 +10,23 @@ import UIKit
 /// Call attachIfNeeded() whenever playback state changes — it's idempotent.
 final class KaraokeGestureTrigger {
     static let shared = KaraokeGestureTrigger()
-    private var attached = false
+    private weak var gesture: UILongPressGestureRecognizer?
 
     private init() {}
 
     func attachIfNeeded() {
-        guard !attached else { return }
-        guard KaraokeOverlayPresenter.isAvailableForCurrentTrack() else { return }
-        guard let window = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .first(where: { $0.activationState == .foregroundActive })?
-            .windows.first(where: { $0.isKeyWindow }) else { return }
+        guard KaraokeOverlayPresenter.isAvailableForCurrentTrack(),
+              let window = WindowHelper.shared.window, gesture?.view !== window else { return }
+        if let gesture { gesture.view?.removeGestureRecognizer(gesture) }
 
         let recognizer = UILongPressGestureRecognizer(
             target: self,
             action: #selector(handleLongPress(_:))
         )
         recognizer.minimumPressDuration = 0.5
+        recognizer.cancelsTouchesInView = false
         window.addGestureRecognizer(recognizer)
-        attached = true
+        gesture = recognizer
         writeDebugLog("[Karaoke] gesture trigger attached")
     }
 

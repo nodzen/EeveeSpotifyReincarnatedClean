@@ -337,3 +337,46 @@ stop_recording = "Stop Recording";
 save_artwork = "Save Cover as Separate File";
 embed_genius_lyrics = "Embed Genius Lyrics";
 
+
+home_hide = "Hide";
+home_pills = "Filter pills";
+home_shortcuts = "Shortcuts grid";
+home_promos = "Promos";
+home_previews = "Previews";
+home_episode_carousels = "Hide podcast and video recommendations";
+home_episode_carousels_footer = "Hides recognized podcast, episode and video recommendations on Home. Restart Spotify after changing this setting. Search, Library and playback are unchanged.";
+home_unwanted_shelves = "Hide unwanted Home shelves";
+home_unwanted_shelves_footer = "Hides listed generic shelves and sponsored headings. Your mixes and other music recommendations stay. Fresh new music is kept so Release Radar remains available. Restart Spotify, then refresh Home after changes.";
+home_hidden_shelf_titles = "Hidden shelf titles";
+home_hidden_shelf_titles_footer = "Swipe left to remove a heading, or add a shelf you do not want. Known personal mix headings are protected. Hiding a shelf hides its cards too. Restart Spotify after editing this list.";
+home_hidden_shelf_placeholder = "Shelf heading";
+home_hidden_shelf_add = "Add heading";
+home_hidden_shelf_defaults = "Restore default headings";
+home_dj = "DJ";
+home_settings = "Home";
+home_reset = "Reset Home settings";
+
+settings_search = "Search settings";
+settings_clear_search = "Clear search";
+settings_no_matches = "No matching settings";
+capture_premium_config = "Capture Premium configuration";
+capture_config_hint = "Restart Spotify to capture the next configuration fetch.";
+capture_config_empty = "No configuration dump yet. Turn on capture and restart the app.";
+export_premium_config = "Export Premium Configuration";
+reset_tweak_settings = "Reset Tweak Settings";
+reset_tweak_hint = "Clears EeveeSpotify preferences and cached data, then restarts the app. Spotify login is not affected.";
+karaoke_timing = "Lyrics timing for this track";
+karaoke_later = "Show lyrics 0.1 seconds later";
+karaoke_earlier = "Show lyrics 0.1 seconds earlier";
+karaoke_reset_timing = "Tap to reset the timing adjustment";
+karaoke_seconds = "s";
+
+settings_backup = "Settings backup";
+settings_backup_alias = "Backup settings";
+settings_export = "Export to JSON";
+settings_import = "Import from JSON";
+settings_apply = "Restore settings";
+settings_backup_footer = "Includes appearance, Home filters and shelf names, shuffle, karaoke appearance, clean links, analytics and rating prompt preferences. Excludes accounts, tokens, service URLs and listening history.";
+settings_import_confirm = "Replace these settings with the values from this file?";
+settings_import_done = "Settings restored. Restart Spotify to apply them.";
+settings_backup_error = "Could not read or save this file. Select an Eevee Clean settings backup to import.";

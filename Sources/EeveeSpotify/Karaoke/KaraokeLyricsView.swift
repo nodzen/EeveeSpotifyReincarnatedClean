@@ -32,16 +32,25 @@ import SwiftUI
 @available(iOS 15.0, *)
 struct KaraokeLyricsView: View {
     let lyrics: KaraokeLyricsDto
-    /// Called when the user dismisses the view (e.g. tapping the close
-    /// button).
-    var onDismiss: () -> Void
+    let trackId: String
+    let onDismiss: () -> Void
+    private let options = UserDefaults.karaokeOptions
+    @State private var offsetMs: Int
+    @State private var showTiming = false
+
+    init(lyrics: KaraokeLyricsDto, trackId: String, onDismiss: @escaping () -> Void) {
+        self.lyrics = lyrics
+        self.trackId = trackId
+        self.onDismiss = onDismiss
+        _offsetMs = State(initialValue: UserDefaults.karaokeTiming.offset(for: trackId))
+    }
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .topTrailing) {
                 KaraokeBackgroundView()
                 content(screenWidth: geo.size.width)
-                closeButton
+                controls
             }
         }
         .preferredColorScheme(.dark)
@@ -56,15 +65,19 @@ struct KaraokeLyricsView: View {
             // is a plain computed value (not @State), there's no separate
             // "fire a side effect to update state" step needed; the new
             // value flows straight into the child views' bodies each tick.
-            let currentMs = KaraokePlaybackTracker.shared.currentPositionMs()
+            let currentMs = max(0, KaraokePlaybackTracker.shared.currentPositionMs() + offsetMs)
             let activeIndex = activeLineIndex(at: currentMs)
 
             KaraokeScrollingLines(
                 lyrics: lyrics,
                 currentMs: currentMs,
                 activeLineIndex: activeIndex,
-                screenWidth: screenWidth
+                screenWidth: screenWidth,
+                options: options
             )
+            .onChange(of: KaraokePlaybackTracker.shared.currentTrackId()) { current in
+                if current != trackId { onDismiss() }
+            }
         }
     }
 
@@ -78,16 +91,49 @@ struct KaraokeLyricsView: View {
         return nil
     }
 
-    private var closeButton: some View {
-        Button(action: onDismiss) {
-            Image(systemName: "chevron.down")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(.white.opacity(0.85))
-                .padding(14)
-                .background(Circle().fill(Color.white.opacity(0.12)))
+    private func adjust(_ ms: Int) {
+        offsetMs = KaraokeTiming.clamp(ms)
+        UserDefaults.karaokeTiming.set(offsetMs, for: trackId)
+    }
+
+    private var controls: some View {
+        HStack {
+            HStack(spacing: 0) {
+                Button { showTiming.toggle() } label: {
+                    Image(systemName: "clock").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text("karaoke_timing".localized))
+                if showTiming {
+                    Button { adjust(offsetMs - KaraokeTiming.step) } label: {
+                        Image(systemName: "minus").frame(width: 44, height: 44)
+                    }
+                    .disabled(offsetMs <= -KaraokeTiming.limit)
+                    .accessibilityLabel(Text("karaoke_later".localized))
+                    Button { adjust(0) } label: {
+                        Text(String(format: "%+.1f", Double(offsetMs) / 1000) + " " + "karaoke_seconds".localized)
+                            .font(.subheadline.monospacedDigit())
+                            .frame(minWidth: 58, minHeight: 44)
+                    }
+                    .accessibilityHint(Text("karaoke_reset_timing".localized))
+                    Button { adjust(offsetMs + KaraokeTiming.step) } label: {
+                        Image(systemName: "plus").frame(width: 44, height: 44)
+                    }
+                    .disabled(offsetMs >= KaraokeTiming.limit)
+                    .accessibilityLabel(Text("karaoke_earlier".localized))
+                }
+            }
+            .background(Capsule().fill(Color.black.opacity(0.55)))
+            Spacer()
+            Button(action: onDismiss) {
+                Image(systemName: "chevron.down")
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Color.black.opacity(0.55)))
+            }
+            .accessibilityLabel(Text("Close".uiKitLocalized))
         }
-        .padding(.top, 50)
-        .padding(.trailing, 20)
+        .foregroundColor(.white)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
     }
 }
 
@@ -102,7 +148,7 @@ private struct KaraokeScrollingLines: View {
     let screenWidth: CGFloat
 
     private let horizontalPadding: CGFloat = 24
-    private var options: KaraokeOptions { UserDefaults.karaokeOptions }
+    let options: KaraokeOptions
 
     private var vstackAlignment: HorizontalAlignment {
         switch options.textAlignment {
@@ -123,6 +169,7 @@ private struct KaraokeScrollingLines: View {
                             line: line,
                             currentMs: currentMs,
                             isActiveLine: index == activeLineIndex,
+                            alignment: options.textAlignment,
                             availableWidth: max(0, screenWidth - horizontalPadding * 2)
                         )
                         .id(index)

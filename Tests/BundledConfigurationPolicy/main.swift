@@ -36,4 +36,7 @@ require(
     "Spotify 9.2.x must use the 9.2 configuration"
 )
 
+require(BundledConfigurationPolicy.resourceName(for: "9.2.10") == "resolveconfiguration_9_2",
+        "the 9.2.10 IPA uses the snapshot captured on 9.2")
+
 print("BundledConfigurationPolicy tests passed")

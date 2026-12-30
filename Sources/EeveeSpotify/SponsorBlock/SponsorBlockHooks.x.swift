@@ -2,23 +2,6 @@ import Foundation
 import Orion
 import UIKit
 
-private var eeveeObserverRegistered = false
-private let eeveeObserver = EeveeSponsorBlockObserver()
-
-@objc final class EeveeSponsorBlockObserver: NSObject {
-    @objc func player(_ player: AnyObject, stateDidChange newState: AnyObject) {
-        SponsorBlockSkipper.shared.processStateChange(player: player, state: newState)
-    }
-
-    @objc func player(_ player: AnyObject, stateDidChange newState: AnyObject, fromState oldState: AnyObject) {
-        SponsorBlockSkipper.shared.processStateChange(player: player, state: newState)
-    }
-
-    @objc func player(_ player: AnyObject, didEncounterError error: AnyObject) {}
-    @objc func player(_ player: AnyObject, didMoveToRelativeTrack relativeIndex: Int) {}
-    @objc func player(_ player: AnyObject, queueDidChange queue: AnyObject) {}
-}
-
 class ProgressBarSliderHook: ClassHook<UIView> {
     typealias Group = SponsorBlockGroup
     static let targetName = "_TtCO17NowPlaying_ECMKit11ProgressBar6Slider"
@@ -29,32 +12,15 @@ class ProgressBarSliderHook: ClassHook<UIView> {
     }
 }
 
-class PlayerServiceObserverHook: ClassHook<NSObject> {
-    typealias Group = SponsorBlockGroup
-    static let targetName = "SPTPlayerServiceImplementation"
-
-    func addPlayerObserver(_ observer: AnyObject) {
-        orig.addPlayerObserver(observer)
-        if !eeveeObserverRegistered {
-            eeveeObserverRegistered = true
-            writeDebugLog("[SB] registering observer on service")
-            orig.addPlayerObserver(eeveeObserver)
-        }
-    }
-}
-
 struct SponsorBlockGroup: HookGroup {}
 
+private var sliderHookActive = false
+
+// Playback events come from the same observer as karaoke. The slider
+// decoration is optional: its absence must not disable podcast skipping.
 func activateSponsorBlock() {
-    let opts = UserDefaults.sponsorBlockOptions
-    let cls: AnyClass? = NSClassFromString("SPTPlayerServiceImplementation")
-    writeDebugLog("[SB] activate: enabled=\(opts.enabled ? "Y" : "N") logOnly=\(opts.logOnly ? "Y" : "N") cats=\(opts.enabledCategoriesArray().joined(separator: ",")) server=\(opts.serverURL) class=\(cls == nil ? "<missing>" : "<found>")")
-
-    guard opts.enabled else {
-        writeDebugLog("[SB] hooks skipped: SponsorBlock is disabled")
-        return
-    }
-
+    guard !sliderHookActive, UserDefaults.sponsorBlockOptions.enabled,
+          NSClassFromString(ProgressBarSliderHook.targetName) is UIView.Type else { return }
+    sliderHookActive = true
     SponsorBlockGroup().activate()
-    writeDebugLog("[SB] hook group activated")
 }

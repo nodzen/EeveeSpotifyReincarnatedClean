@@ -27,6 +27,7 @@ struct NavigationSectionView: View {
     var color: Color
     var title: String
     var imageSystemName: String
+    var detail: String? = nil
     
     var body: some View {
         HStack(spacing: 15) {
@@ -38,8 +39,12 @@ struct NavigationSectionView: View {
             }
             .frame(width: 30, height: 30)
             
-            Text(title)
-                .foregroundColor(.white)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).foregroundColor(.white)
+                if let detail {
+                    Text(detail).font(.caption).foregroundColor(.secondary)
+                }
+            }
             
             Spacer()
             

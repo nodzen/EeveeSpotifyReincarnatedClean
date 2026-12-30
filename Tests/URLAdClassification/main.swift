@@ -8,6 +8,11 @@ private func url(_ value: String) -> URL {
     URL(string: value)!
 }
 
+let config92 = url("https://spclient.wg.spotify.com/remote-config-resolver/v3/configuration")
+let attributes92 = url("https://spclient.wg.spotify.com/nebula/v1/configuration/attributes")
+require(config92.isRemoteConfiguration && !config92.isNebulaAttributes, "9.2 configuration route")
+require(attributes92.isNebulaAttributes && !attributes92.isRemoteConfiguration, "9.2 attributes route")
+
 require(url("https://spclient.wg.spotify.com/premium-upsell/banner").isAdRelated,
         "Premium upsell banner endpoint must be blocked")
 require(url("https://spclient.wg.spotify.com/premium-marketing/upsellOffer").isAdRelated,

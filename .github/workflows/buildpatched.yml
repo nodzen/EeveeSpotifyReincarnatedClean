@@ -150,9 +150,9 @@ jobs:
           [ -n "$BUNDLE_SRC" ]    && INJECT+=("$BUNDLE_SRC")
 
           # cyan: -du strips appex/Watch (we don't have a wildcard profile),
-          # -m 15.0 sets MinimumOSVersion floor, -c 9 max compression.
+          # Preserve Spotify’s own MinimumOSVersion (16.1 for 9.2.10).
           cyan -i ${{ github.workspace }}/spotify.ipa -o "$OUT" \
-               -f "${INJECT[@]}" -c 9 -m 15.0 -du
+               -f "${INJECT[@]}" -c 9 -du
           echo "OUT_IPA=$OUT" >> $GITHUB_ENV
 
       - name: LC-inject zxPluginsInject (ipapatch)

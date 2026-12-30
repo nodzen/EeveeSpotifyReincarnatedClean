@@ -309,3 +309,46 @@ unhideButton = "Показать снова";
 // SponsorBlock: отчёты (дозаполнено)
 draftsEpisodeLoc = "Эпизод %@";
 user_id_copied = "ID пользователя скопирован";
+
+home_hide = "Скрыть";
+home_pills = "Фильтры вверху экрана";
+home_shortcuts = "Быстрый доступ";
+home_promos = "Промоблоки";
+home_previews = "Предпросмотры";
+home_episode_carousels = "Скрыть рекомендации подкастов и видео";
+home_episode_carousels_footer = "Скрывает распознанные подборки подкастов, выпусков и видео только на главной. Для применения перезапустите Spotify.";
+home_unwanted_shelves = "Скрыть лишние подборки";
+home_unwanted_shelves_footer = "Скрывает подборки из списка и спонсорские разделы. После изменений перезапустите Spotify и обновите главную страницу.";
+home_hidden_shelf_titles = "Заголовки скрытых подборок";
+home_hidden_shelf_titles_footer = "Введите заголовок с главной страницы. Чтобы удалить его, смахните влево. Персональные миксы защищены. После изменений перезапустите Spotify.";
+home_hidden_shelf_placeholder = "Название подборки";
+home_hidden_shelf_add = "Добавить заголовок";
+home_hidden_shelf_defaults = "Восстановить исходный список";
+home_dj = "DJ";
+home_settings = "Главная";
+home_reset = "Сбросить настройки главной";
+
+settings_search = "Поиск по настройкам";
+settings_clear_search = "Очистить поиск";
+settings_no_matches = "Настройки не найдены";
+capture_premium_config = "Сохранить конфигурацию Premium";
+capture_config_hint = "Перезапустите Spotify, чтобы сохранить следующую загруженную конфигурацию.";
+capture_config_empty = "Конфигурация ещё не сохранена. Включите сохранение и перезапустите Spotify.";
+export_premium_config = "Экспортировать конфигурацию Premium";
+reset_tweak_settings = "Сбросить настройки твика";
+reset_tweak_hint = "Настройки и кэш EeveeSpotify будут удалены, а приложение перезапустится. Вход в Spotify сохранится.";
+karaoke_timing = "Синхронизация текста для этого трека";
+karaoke_later = "Показывать текст на 0,1 секунды позже";
+karaoke_earlier = "Показывать текст на 0,1 секунды раньше";
+karaoke_reset_timing = "Нажмите, чтобы сбросить сдвиг текста";
+karaoke_seconds = "с";
+
+settings_backup = "Резервная копия настроек";
+settings_backup_alias = "Бэкап настроек";
+settings_export = "Экспорт в JSON";
+settings_import = "Импорт из JSON";
+settings_apply = "Восстановить настройки";
+settings_backup_footer = "В копию входят оформление, фильтры главной и их названия, шафл, вид караоке, чистые ссылки, блокировка аналитики и запросов оценки. Аккаунт, токены, адреса сервисов и история треков не сохраняются.";
+settings_import_confirm = "Заменить перечисленные настройки данными из файла?";
+settings_import_done = "Настройки восстановлены. Перезапустите Spotify.";
+settings_backup_error = "Не удалось прочитать или сохранить файл. Для импорта выберите копию настроек Eevee Clean.";

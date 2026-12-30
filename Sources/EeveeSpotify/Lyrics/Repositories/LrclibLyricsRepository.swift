@@ -73,7 +73,8 @@ class LrclibLyricsRepository: LyricsRepository {
 
         guard let statusCode, (200..<300).contains(statusCode) else {
             writeDebugLog("[LRCLIB] HTTP \(statusCode ?? -1) for \(stringUrl)")
-            throw LyricsError.noSuchSong
+            if statusCode == 404 { throw LyricsError.noSuchSong }
+            throw URLError(.badServerResponse)
         }
 
         guard let data else {
@@ -151,36 +152,21 @@ class LrclibLyricsRepository: LyricsRepository {
     /// know it. Only LRCLIB can separate "instrumental" from "not found", so
     /// callers that got a plain miss consult this before reporting failure —
     /// a track LRCLIB never heard of keeps its original error.
-    func instrumentalLyrics(for query: LyricsSearchQuery) -> LyricsDto? {
-        guard let song = try? getSong(trackName: query.title, artistName: query.primaryArtist),
-              song.instrumental else {
-            return nil
-        }
+    func instrumentalLyrics(for query: LyricsSearchQuery) throws -> LyricsDto {
+        let song = try getSong(trackName: query.title, artistName: query.primaryArtist)
+        guard song.instrumental else { throw LyricsError.noSuchSong }
         return .instrumental
     }
 
     func getLyrics(_ query: LyricsSearchQuery, options: LyricsOptions) throws -> LyricsDto {
         let song: LrclibSong
-
         do {
             song = try getSong(trackName: query.title, artistName: query.primaryArtist)
-        } catch {
-            // A network failure will not be fixed by sending the same request
-            // with a stripped title. Let the configured Genius fallback start
-            // immediately instead of spending another full timeout on LRCLIB.
-            if (error as NSError).domain == NSURLErrorDomain {
-                throw error
-            }
-
+        } catch LyricsError.noSuchSong {
+            // A second spelling can help a 404, not a timeout or server error.
             let strippedTitle = query.title.strippedTrackTitle
-            guard strippedTitle != query.title else {
-                throw error
-            }
-            do {
-                song = try getSong(trackName: strippedTitle, artistName: query.primaryArtist)
-            } catch {
-                throw LyricsError.noSuchSong
-            }
+            guard strippedTitle != query.title else { throw LyricsError.noSuchSong }
+            song = try getSong(trackName: strippedTitle, artistName: query.primaryArtist)
         }
 
         if song.instrumental {

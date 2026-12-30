@@ -32,6 +32,46 @@ compile_and_run() {
     "$TMP_DIR/$name"
 }
 
+compile_and_run settings-backup \
+    Sources/EeveeSpotify/Settings/Models/SettingsBackup.swift \
+    Sources/EeveeSpotify/Shared/Models/Extensions/UserDefaults+Extension.swift \
+    Sources/EeveeSpotify/Premium/Models/EeveePatchType.swift \
+    Sources/EeveeSpotify/Pages/HomePreferences.swift \
+    Sources/EeveeSpotify/Pages/HomeShelfPolicy.swift \
+    Sources/EeveeSpotify/Lyrics/Models/Settings/KaraokeOptions{,+UserDefaults}.swift \
+    Tests/SettingsBackup/main.swift
+
+compile_and_run lyrics-retry-limit \
+    Sources/EeveeSpotify/Lyrics/LyricsRetryLimit.swift \
+    Sources/EeveeSpotify/Lyrics/Models/{LyricsSearchQuery,LyricsError}.swift \
+    Sources/EeveeSpotify/Lyrics/Models/Settings/{LyricsSource,LyricsOptions}.swift \
+    Tests/LyricsRetryLimit/main.swift
+
+compile_and_run karaoke-timing \
+    Sources/EeveeSpotify/Shared/Models/UserDefaultPropertyWrapper.swift \
+    Sources/EeveeSpotify/Karaoke/KaraokeTiming.swift \
+    Tests/KaraokeTiming/main.swift
+
+compile_and_run settings-search \
+    Sources/EeveeSpotify/Shared/Models/VersionHookTarget.swift \
+    Sources/EeveeSpotify/Settings/SettingsSearch.swift \
+    Tests/SettingsSearch/main.swift
+
+compile_and_run sponsorblock-fetch \
+    Sources/EeveeSpotify/SponsorBlock/Models/SponsorBlockOptions.swift \
+    Sources/EeveeSpotify/SponsorBlock/SponsorBlockFetchState.swift \
+    Tests/SponsorBlockFetchState/main.swift
+
+compile_and_run home-feed-filter \
+    Sources/EeveeSpotify/Pages/HomeShelfPolicy.swift \
+    Sources/EeveeSpotify/Pages/HomeFeedFilter.swift \
+    Sources/EeveeSpotify/Pages/HomeFeedCapture.swift \
+    Tests/HomeFeedFilter/main.swift
+
+compile_and_run home-recommendation-matcher \
+    Sources/EeveeSpotify/Pages/HomeRecommendationMatcher.swift \
+    Tests/HomeRecommendationMatcher/main.swift
+
 compile_and_run browsita-section-stripper \
     Sources/EeveeSpotify/Premium/Helpers/BrowsitaSectionStripper.swift \
     Tests/BrowsitaSectionStripper/main.swift

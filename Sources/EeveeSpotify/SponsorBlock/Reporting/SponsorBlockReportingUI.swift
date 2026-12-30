@@ -230,15 +230,7 @@ enum SponsorBlockReportingUI {
     }
 
     private static func topVC() -> UIViewController? {
-        for scene in UIApplication.shared.connectedScenes {
-            guard let ws = scene as? UIWindowScene,
-                  ws.activationState == .foregroundActive else { continue }
-            let win = ws.windows.first(where: { $0.isKeyWindow }) ?? ws.windows.first
-            guard var top = win?.rootViewController else { continue }
-            while let p = top.presentedViewController { top = p }
-            return top
-        }
-        return nil
+        WindowHelper.shared.topViewController
     }
 
     private static func fmtRange(_ s: SponsorBlockSegment) -> String {

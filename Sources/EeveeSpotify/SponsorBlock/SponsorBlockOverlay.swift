@@ -223,7 +223,7 @@ final class SponsorBlockOverlay: NSObject, UIGestureRecognizerDelegate {
     }
 
     @objc private func handleSliderLongPress(_ recog: UILongPressGestureRecognizer) {
-        guard recog.state == .began else { return }
+        guard UserDefaults.sponsorBlockOptions.enabled, recog.state == .began else { return }
         guard let view = recog.view else { return }
         let snap = SponsorBlockSkipper.shared.currentPlayhead()
         guard snap.episodeID != nil else {

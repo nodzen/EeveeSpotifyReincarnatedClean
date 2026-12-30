@@ -52,8 +52,7 @@ class AdOnAppOpenFooterViewKill: ClassHook<UIView> {
         target.isHidden = true
         target.isUserInteractionEnabled = false
         if target.superview != nil {
-            promotionLog("removed AdOnAppOpenFooterView")
-            target.removeFromSuperview()
+            promotionLog("hidden AdOnAppOpenFooterView")
         }
     }
 }
@@ -89,8 +88,7 @@ class PremiumUpsellHeaderViewKill: ClassHook<UIView> {
         target.isHidden = true
         target.isUserInteractionEnabled = false
         if target.superview != nil {
-            promotionLog("removed PremiumUpsellHeaderCentralView")
-            target.removeFromSuperview()
+            promotionLog("hidden PremiumUpsellHeaderCentralView")
         }
     }
 }
@@ -108,8 +106,7 @@ class PremiumUpsellBannerElementKill: ClassHook<UIView> {
         target.isHidden = true
         target.isUserInteractionEnabled = false
         if target.superview != nil {
-            promotionLog("removed PremiumUpsellBannerElementUI")
-            target.removeFromSuperview()
+            promotionLog("hidden PremiumUpsellBannerElementUI")
         }
     }
 }

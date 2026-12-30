@@ -586,20 +586,19 @@ private func loadCustomLyricsForTrackId(
         throw LyricsError.invalidSource
     }
     
-    let lyricsDto: LyricsDto
-    
-    resetLyricsState(for: trackId)
-    
-    do {
-        let candidate = try repository.getLyrics(searchQuery, options: options)
-        // LRCLIB represents instrumental tracks with a successful, but empty,
-        // response. Treat that as a miss so the enabled Genius fallback can
-        // still provide ordinary unsynchronised lyrics.
-        guard !candidate.lines.isEmpty else {
-            throw LyricsError.noSuchSong
+    func lookup(_ repository: LyricsRepository, source: LyricsSource) throws -> LyricsDto {
+        try LyricsRetryLimit.shared.fetch(source, query: searchQuery, options: options) {
+            let candidate = try repository.getLyrics(searchQuery, options: options)
+            guard !candidate.lines.isEmpty else { throw LyricsError.noSuchSong }
+            return candidate
         }
-        lyricsDto = candidate
-        writeDebugLog("[Lyrics] provider=\(source.description) loaded track=\(trackId) lines=\(candidate.lines.count) synced=\(candidate.timeSynced)")
+    }
+
+    let lyricsDto: LyricsDto
+    resetLyricsState(for: trackId)
+    do {
+        lyricsDto = try lookup(repository, source: source)
+        writeDebugLog("[Lyrics] provider=\(source.description) loaded track=\(trackId) lines=\(lyricsDto.lines.count) synced=\(lyricsDto.timeSynced)")
     }
     catch let error {
         if let lyricsError = error as? LyricsError {
@@ -641,7 +640,10 @@ private func loadCustomLyricsForTrackId(
         if (error as? LyricsError) == .noSuchSong,
            source != .lrclib,
            !UserDefaults.lyricsOptions.hideOnError {
-            instrumental = LrclibLyricsRepository.shared.instrumentalLyrics(for: searchQuery)
+            instrumental = try? LyricsRetryLimit.shared.fetch(.lrclib, query: searchQuery, options: options,
+                                                              instrumentalOnly: true) {
+                try LrclibLyricsRepository.shared.instrumentalLyrics(for: searchQuery)
+            }
         }
 
         if let instrumental {
@@ -666,11 +668,7 @@ private func loadCustomLyricsForTrackId(
                 writeDebugLog("[Lyrics] Primary source failed for \(trackId); trying Genius fallback")
                 source = .genius
                 do {
-                    let candidate = try geniusLyricsRepository.getLyrics(searchQuery, options: options)
-                    guard !candidate.lines.isEmpty else {
-                        throw LyricsError.noSuchSong
-                    }
-                    lyricsDto = candidate
+                    lyricsDto = try lookup(geniusLyricsRepository, source: .genius)
                     writeDebugLog("[Lyrics] Genius fallback loaded \(lyricsDto.lines.count) lines for \(trackId)")
                 } catch {
                     writeDebugLog("[Lyrics] Genius fallback failed for \(trackId): \(error)")

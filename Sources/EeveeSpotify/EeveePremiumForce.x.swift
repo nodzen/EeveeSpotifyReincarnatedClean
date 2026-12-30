@@ -228,8 +228,10 @@ class CoreProductStateHook: ClassHook<NSObject> {
     }
 }
 
+struct LegacyAdsProductStateGroup: HookGroup {}
+
 class AdsProductStateHook: ClassHook<NSObject> {
-    typealias Group = EeveePremiumForceGroup
+    typealias Group = LegacyAdsProductStateGroup
     static let targetName = "SPTAdsProductState"
 
     func adsEnabled() -> Bool {
@@ -282,4 +284,9 @@ func activateEeveePremiumForce() {
         return
     }
     EeveePremiumForceGroup().activate()
+    // SPTAdsProductState is absent from 9.2.10.
+    if enableAdsHook, let legacy = NSClassFromString(AdsProductStateHook.targetName),
+       class_getInstanceMethod(legacy, NSSelectorFromString("adsEnabled")) != nil {
+        LegacyAdsProductStateGroup().activate()
+    }
 }

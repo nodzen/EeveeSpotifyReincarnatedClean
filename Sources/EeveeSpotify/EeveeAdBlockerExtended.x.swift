@@ -188,7 +188,6 @@ class SponsoredPlaylistHeaderViewKill: ClassHook<UIView> {
         target.isUserInteractionEnabled = false
         if target.superview != nil {
             adlog("AdsSponsoredPlaylistHeaderCentralView")
-            target.removeFromSuperview()
         }
     }
 }
@@ -233,7 +232,6 @@ class EmbeddedAdAdapterElementUIKill: ClassHook<NSObject> {
         view.isUserInteractionEnabled = false
         if view.superview != nil {
             adlog("EmbeddedAdAdapterElementUI (scroll-feed ad card)")
-            view.removeFromSuperview()
         }
     }
 }
@@ -444,7 +442,6 @@ class HtmlAdElementUIKill: ClassHook<NSObject> {
         view.isUserInteractionEnabled = false
         if view.superview != nil {
             adlog("HtmlAdElementUI")
-            view.removeFromSuperview()
         }
     }
 }
@@ -462,7 +459,6 @@ class DSAMainViewKill: ClassHook<NSObject> {
         view.isUserInteractionEnabled = false
         if view.superview != nil {
             adlog("DSAMainView")
-            view.removeFromSuperview()
         }
     }
 }

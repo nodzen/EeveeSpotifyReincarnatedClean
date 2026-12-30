@@ -17,6 +17,7 @@ struct KaraokeLineView: View {
     let line: KaraokeLineDto
     let currentMs: Int
     let isActiveLine: Bool
+    let alignment: KaraokeTextAlignment
     /// Concrete pixel width this line's FlowLayout should wrap/center
     /// within — passed down explicitly from KaraokeLyricsView's
     /// GeometryReader rather than relying on `.frame(maxWidth: .infinity)`
@@ -62,7 +63,7 @@ struct KaraokeLineView: View {
     }
 
     var body: some View {
-        KaraokeFlowLayout(spacing: 8, alignment: SwiftUI.HorizontalAlignment(karaokeTextAlignment: UserDefaults.karaokeOptions.textAlignment)) {
+        KaraokeFlowLayout(spacing: 8, alignment: SwiftUI.HorizontalAlignment(karaokeTextAlignment: alignment)) {
             ForEach(Array(words.enumerated()), id: \.offset) { _, word in
                 KaraokeWordView(syllables: word, currentMs: currentMs, isActiveLine: isActiveLine)
             }

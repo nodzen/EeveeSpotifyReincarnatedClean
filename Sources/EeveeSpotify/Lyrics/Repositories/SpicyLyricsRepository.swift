@@ -88,7 +88,7 @@ class SpicyLyricsRepository: LyricsRepository {
             if httpStatus != 503 { return data }
         }
         writeDebugLog("[SpicyLyrics] Track \(trackId) still queued after all retries — giving up")
-        throw LyricsError.noSuchSong
+        throw URLError(.timedOut)
     }
 
     /// Single request attempt. Returns the raw envelope bytes alongside the
@@ -247,10 +247,10 @@ class SpicyLyricsRepository: LyricsRepository {
             // attempt re-waits for a fresh one.
             writeDebugLog("[SpicyLyrics] Auth error \(httpStatus) for \(trackId) — clearing cached token")
             SpotifyAccessTokenStore.clear()
-            throw LyricsError.noSuchSong
+            throw URLError(.userAuthenticationRequired)
         default:
             writeDebugLog("[SpicyLyrics] Unexpected status \(httpStatus) for \(trackId)")
-            throw LyricsError.noSuchSong
+            throw URLError(.badServerResponse)
         }
 
         guard let rawData = result["data"] else { throw LyricsError.decodingError }
